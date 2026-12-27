@@ -1,0 +1,129 @@
+:root {
+  color-scheme: light dark;
+}
+
+html,
+body {
+  background: light-dark(transparent, hsl(247 12% 15%));
+  box-sizing: border-box;
+  color: light-dark(hsl(210 6% 14%), hsl(240 60% 99%));
+  cursor: default;
+  display: flex;
+  flex-direction: column;
+  font: caption;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body * {
+  box-sizing: border-box;
+  text-align: start;
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: row;
+
+  & h2 {
+    font-weight: 300;
+    margin-block-end: 0.4rem;
+
+    &:first-child {
+      margin-block-start: 0;
+    }
+  }
+
+  & p {
+    margin-block-start: 0;
+  }
+}
+
+.panel-section-formElements {
+  flex-direction: column;
+  padding: 16px;
+}
+
+.panel-formElements-item {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  margin-block-end: 0.8rem;
+
+  &:last-child {
+    margin-block-end: 0;
+  }
+
+  & label {
+    flex-shrink: 0;
+    margin-inline-end: 0.4rem;
+  }
+
+  & select {
+    flex-grow: 1;
+  }
+}
+
+#button-location-demo-images {
+  background-color: light-dark(hsl(0 0% 72%), hsl(247 12% 18%));
+  padding: 16px;
+
+  & .circled {
+    align-items: center;
+    display: inline-flex;
+    height: 0;
+    justify-content: center;
+    padding: 12px;
+    width: 0;
+
+    &.active {
+      border-radius: 2px;
+      outline: 3px solid light-dark(hsl(216 100% 49%), hsl(185 100% 43%));
+      outline-offset: 12px;
+    }
+
+    &:not(.active) {
+      filter: blur(1.5px);
+      opacity: 0.5;
+    }
+  }
+
+  & img {
+    filter: brightness(0%) invert(100%) brightness(18%);
+    height: 24px;
+    object-fit: contain;
+    width: 24px;
+
+    @media (prefers-color-scheme: dark) {
+      filter: brightness(0%) invert(100%) brightness(82%);
+    }
+  }
+
+  & #toolbar {
+    align-items: center;
+    background-color: light-dark(white, hsl(240 2% 34%));
+    display: flex;
+    height: 60px;
+    gap: 24px;
+    margin-inline: auto;
+    padding-inline-end: 24px;
+    width: fit-content;
+
+    & #address-bar {
+      align-items: center;
+      background-color: light-dark(hsl(0 0% 95%), hsl(240 2% 24%));
+      border-end-end-radius: 6px;
+      border-start-end-radius: 4px;
+      display: flex;
+      gap: 16px;
+      height: 48px;
+      justify-content: flex-end;
+      padding-inline-end: 16px;
+      width: 100px;
+    }
+  }
+}
+
+.hidden {
+  display: none;
+}
