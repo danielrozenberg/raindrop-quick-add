@@ -23,7 +23,11 @@ export async function requestNewAccessToken(code: string): Promise<void> {
       active: true,
       url: browser.runtime.getURL('authentication-error.html'),
     });
+    return;
   }
+
+  // Tabs may still remember that the user was not logged in.
+  await browser.storage.session.clear();
 }
 
 export async function requestRefreshAccessToken(

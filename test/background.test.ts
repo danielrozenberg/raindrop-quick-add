@@ -131,6 +131,18 @@ for (const { name, stored, requests, openedTabs } of [
     requests: [],
     openedTabs: [],
   },
+  {
+    name: 'checks the page again after an error',
+    stored: { [TAB_ID]: { state: PageState.Error } },
+    requests: [SEARCH],
+    openedTabs: [],
+  },
+  {
+    name: 'checks the page when its state is unknown',
+    stored: {},
+    requests: [SEARCH],
+    openedTabs: [],
+  },
 ]) {
   test(`a click ${name}`, async () => {
     await session.set<object>(stored);

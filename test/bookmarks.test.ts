@@ -180,6 +180,16 @@ for (const { action, run } of [
     await assertPageState(failed);
   });
 
+  test(`asks to log in when ${action} with a rejected token`, async () => {
+    fetchMock.mock.mockImplementationOnce(() =>
+      Promise.resolve(new Response('', { status: 401 })),
+    );
+
+    await run();
+
+    await assertPageState({ state: PageState.NotAuthorized });
+  });
+
   test(`ignores the result of ${action} after the tab moved on`, async () => {
     getTab.mock.mockImplementationOnce(() =>
       Promise.resolve({ url: `${URL}next` }),

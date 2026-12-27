@@ -165,8 +165,10 @@ browser.action.onUserSettingsChanged.addListener(async ({ isOnToolbar }) => {
         break;
 
       default:
-        console.warn('Unknown page state:', pageStateInfo?.state);
-        return;
+        console.log('Button clicked to check the page again');
+        if (tab.url && isBookmarkable(tab.url)) {
+          await checkIfBookmarked(tab.id, tab.url);
+        }
     }
   });
 });

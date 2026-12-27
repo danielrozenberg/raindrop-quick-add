@@ -8,6 +8,9 @@ const MUTATE_BOOKMARK_URL_TEMPLATE =
   'https://api.raindrop.io/rest/v1/raindrop/{bookmarkId}';
 const COLLECTIONS_URL = 'https://api.raindrop.io/rest/v1/collections';
 
+/** Thrown when Raindrop does not accept the access token. */
+export class UnauthorizedError extends Error {}
+
 const UNAUTHORIZED_REQUEST_HEADERS = {
   'Content-Type': 'application/json',
 };
@@ -190,6 +193,9 @@ async function requestImpl<R extends Response>(
     headers,
     method,
   });
+  if (response.status === 401) {
+    throw new UnauthorizedError(response.statusText);
+  }
   if (!response.ok) {
     throw new Error(
       `Failed to make unauthenticated request: ${response.statusText}`,

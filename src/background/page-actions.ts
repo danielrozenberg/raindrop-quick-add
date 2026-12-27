@@ -2,7 +2,7 @@ import { isAuthenticated } from '../common/access-token';
 import { PageState, setPageState } from '../common/page-state';
 import { getSettings } from '../common/settings';
 import { PageStateInfo } from '../common/storage';
-import { apiSearch } from './api';
+import { UnauthorizedError, apiSearch } from './api';
 
 import type { Browser } from 'webextension-polyfill';
 
@@ -65,7 +65,12 @@ export async function setPageActionFromRequest(
     pageStateInfo = await request();
   } catch (error) {
     console.error('Error while communicating with Raindrop', error);
-    pageStateInfo = { state: PageState.Error };
+    pageStateInfo = {
+      state:
+        error instanceof UnauthorizedError
+          ? PageState.NotAuthorized
+          : PageState.Error,
+    };
   }
 
   const tab = await browser.tabs.get(tabId);

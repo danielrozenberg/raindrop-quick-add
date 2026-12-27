@@ -13,7 +13,7 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 0, 1);
 
-const { sync } = fakeBrowser.storage;
+const { sync, session } = fakeBrowser.storage;
 const createAlarm = mock.fn(
   (name: string, info: { when?: number; delayInMinutes?: number }) =>
     Promise.resolve([name, info]),
@@ -25,7 +25,7 @@ Object.assign(globalThis, {
   browser: {
     alarms: { create: createAlarm },
     runtime: { getURL: (path: string) => `moz-extension://id/${path}` },
-    storage: { sync },
+    storage: { sync, session },
     tabs: { create: createTab },
   },
 });
@@ -100,4 +100,12 @@ test('keeps the old token and tries again later when refreshing fails', async ()
     [['refreshAccessToken', { delayInMinutes: 60 }]],
   );
   assert.equal(createTab.mock.callCount(), 0);
+});
+
+test('forgets the state of all tabs after signing in', async () => {
+  await session.set({ 7: { state: 0 } });
+
+  await requestNewAccessToken('code');
+
+  assert.deepEqual(await session.get(null), {});
 });
