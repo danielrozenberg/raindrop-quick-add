@@ -66,8 +66,24 @@ beforeEach(async () => {
 for (const { name, response, expected } of [
   {
     name: 'offers to remove a page that is bookmarked',
-    response: { count: 1, items: [{ _id: 123 }] },
+    response: {
+      count: 2,
+      items: [
+        { _id: 456, link: `${URL}other` },
+        { _id: 123, link: URL },
+      ],
+    },
     expected: canRemove,
+  },
+  {
+    name: 'recognizes a bookmark whose link is written differently',
+    response: { count: 1, items: [{ _id: 123, link: 'HTTPS://Example.com' }] },
+    expected: canRemove,
+  },
+  {
+    name: 'offers to add a page when only a similar page is bookmarked',
+    response: { count: 1, items: [{ _id: 456, link: `${URL}other` }] },
+    expected: canAdd,
   },
   {
     name: 'offers to add a page that is not bookmarked',

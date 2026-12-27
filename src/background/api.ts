@@ -37,7 +37,7 @@ interface AccessTokenResponse {
 interface SearchResponse {
   collectionId: number;
   count: number;
-  items: { _id: number }[];
+  items: { _id: number; link: string }[];
   result: boolean;
 }
 

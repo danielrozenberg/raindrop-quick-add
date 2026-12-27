@@ -40,13 +40,11 @@ export async function checkIfBookmarked(
 
   await setPageActionFromRequest(tabId, async () => {
     const { collectionIdForBookmarks } = await getSettings();
-    const response = await apiSearch(collectionIdForBookmarks, url);
-    return response.count
-      ? {
-          state: PageState.RemoveBookmark,
-          url,
-          bookmarkId: response.items[0]._id,
-        }
+    const { items } = await apiSearch(collectionIdForBookmarks, url);
+    // The search also finds bookmarks that only resemble the URL.
+    const bookmark = items.find(({ link }) => URL.parse(link)?.href === url);
+    return bookmark
+      ? { state: PageState.RemoveBookmark, url, bookmarkId: bookmark._id }
       : { state: PageState.AddBookmark, url };
   });
 }
