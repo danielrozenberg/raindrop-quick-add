@@ -1,6 +1,7 @@
 interface StartAuthenticationPayload {
   action: 'start-authentication';
   code: string;
+  state: string;
 }
 
 interface setPageActionNotAuthorizedPayload {

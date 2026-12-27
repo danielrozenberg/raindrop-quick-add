@@ -11,8 +11,8 @@ import {
   setPageActionNotAuthorized,
 } from './background/page-actions';
 import { getAccessTokenFromStorage } from './common/access-token';
-import { AUTHORIZATION_URL } from './common/constants';
 import { ALL_HOST_PERMISSION } from './common/host-permission';
+import { finishLogin, startLogin } from './common/login';
 import { PageState, clearPageState, getPageState } from './common/page-state';
 
 import type { Browser, Runtime, Tabs } from 'webextension-polyfill';
@@ -84,7 +84,11 @@ browser.runtime.onMessage.addListener(
     const message = _message as Payload;
     switch (message.action) {
       case 'start-authentication':
-        console.debug('Starting authentication', { tabId, code: message.code });
+        if (!(await finishLogin(message.state))) {
+          console.warn('Ignored a login that the user did not start');
+          return;
+        }
+        console.debug('Starting authentication', { tabId });
         await browser.tabs.remove(tabId);
         return requestNewAccessToken(message.code);
 
@@ -138,7 +142,7 @@ browser.action.onUserSettingsChanged.addListener(async ({ isOnToolbar }) => {
       case PageState.NotAuthorized:
         await browser.tabs.create({
           active: true,
-          url: AUTHORIZATION_URL,
+          url: await startLogin(),
         });
         break;
 

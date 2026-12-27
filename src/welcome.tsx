@@ -2,8 +2,8 @@ import { h } from 'jsx-dom/min';
 
 import { getAccessTokenFromStorage } from './common/access-token';
 import { _ } from './common/browser';
-import { AUTHORIZATION_URL } from './common/constants';
 import { ALL_HOST_PERMISSION } from './common/host-permission';
+import { startLogin } from './common/login';
 import { createCollectionSelects } from './document/settings';
 
 import type { Browser } from 'webextension-polyfill';
@@ -35,9 +35,9 @@ const raindropPermissionSection = (
       <button
         id="grant-raindrop-permission"
         type="button"
-        onClick={() => {
+        onClick={async () => {
           window.open(
-            AUTHORIZATION_URL,
+            await startLogin(),
             'raindrop-login-window',
             'popup,width=600,height=600',
           );

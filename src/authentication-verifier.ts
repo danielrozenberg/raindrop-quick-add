@@ -7,8 +7,9 @@ import type { Browser } from 'webextension-polyfill';
 declare const browser: Browser;
 
 void (async () => {
-  const match = /\bcode=([\w-]+)$/.exec(window.location.search);
-  if (!match?.[1]) {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  if (!code) {
     location.replace(browser.runtime.getURL('authentication-error.html'));
     const payload: setPageActionNotAuthorizedPayload = {
       action: 'set-page-action-not-authorized',
@@ -17,7 +18,8 @@ void (async () => {
   }
   const payload: StartAuthenticationPayload = {
     action: 'start-authentication',
-    code: match[1],
+    code,
+    state: params.get('state') ?? '',
   };
 
   return browser.runtime.sendMessage(payload);

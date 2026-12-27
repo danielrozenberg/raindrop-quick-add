@@ -9,6 +9,7 @@ import { AUTHORIZATION_URL } from '../src/common/constants';
 import { PageState } from '../src/common/page-state';
 
 const TAB_ID = 7;
+const STATE = '01234567-89ab-cdef-0123-456789abcdef';
 const URL = 'https://example.com/';
 const API_URL = 'https://api.raindrop.io/rest/v1';
 const SEARCH = `GET ${API_URL}/raindrops/-1?search=https%3A%2F%2Fexample.com%2F`;
@@ -86,6 +87,7 @@ const getRequests = () =>
   fetchMock.mock.calls.map(
     ({ arguments: [url, init] }) => `${init?.method ?? ''} ${url as string}`,
   );
+mock.method(crypto, 'randomUUID', () => STATE);
 for (const method of ['debug', 'log', 'warn', 'error'] as const) {
   mock.method(console, method, () => undefined);
 }
@@ -121,7 +123,7 @@ for (const { name, stored, requests, openedTabs } of [
     name: 'opens the login page when not authorized',
     stored: { [TAB_ID]: { state: PageState.NotAuthorized } },
     requests: [],
-    openedTabs: [AUTHORIZATION_URL],
+    openedTabs: [`${AUTHORIZATION_URL}&state=${STATE}`],
   },
   {
     name: 'does nothing while pending',
@@ -142,6 +144,36 @@ for (const { name, stored, requests, openedTabs } of [
     );
   });
 }
+
+const authenticate = (state: string) =>
+  emit(
+    'runtime.onMessage',
+    { action: 'start-authentication', code: 'code', state },
+    { tab: TAB },
+  );
+
+for (const state of ['', STATE]) {
+  test(`ignores state "${state}" when the user did not log in`, async () => {
+    await authenticate(state);
+
+    assert.deepEqual(getRequests(), []);
+    assert.equal(removeTab.mock.callCount(), 0);
+  });
+}
+
+test('accepts only the state of the started login, and only once', async () => {
+  await session.set({ [TAB_ID]: { state: PageState.NotAuthorized } });
+  await emit('action.onClicked', TAB);
+
+  await authenticate('forged');
+  assert.deepEqual(getRequests(), []);
+
+  await authenticate(STATE);
+  await authenticate(STATE);
+  assert.deepEqual(getRequests(), [
+    'POST https://raindrop.io/oauth/access_token',
+  ]);
+});
 
 for (const { url, requests } of [
   { url: URL, requests: [SEARCH] },
