@@ -38,26 +38,37 @@ export async function checkIfBookmarked(
     return setPageActionNotAuthorized(tabId);
   }
 
-  // Set the page action to the pending state.
+  await setPageActionFromRequest(tabId, async () => {
+    const { collectionIdForBookmarks } = await getSettings();
+    const response = await apiSearch(collectionIdForBookmarks, url);
+    return response.count
+      ? {
+          state: PageState.RemoveBookmark,
+          url,
+          bookmarkId: response.items[0]._id,
+        }
+      : { state: PageState.AddBookmark, url };
+  });
+}
+
+/**
+ * Shows the pending state during the request and its resulting state afterwards.
+ */
+export async function setPageActionFromRequest(
+  tabId: number,
+  request: () => Promise<PageStateInfo>,
+): Promise<void> {
   await setPageAction(tabId, { state: PageState.Pending });
 
-  const { collectionIdForBookmarks } = await getSettings();
-  // Check if the page is bookmarked by URL.
+  let pageStateInfo: PageStateInfo;
   try {
-    const response = await apiSearch(collectionIdForBookmarks, url);
-    if (response.count) {
-      await setPageAction(tabId, {
-        state: PageState.RemoveBookmark,
-        url,
-        bookmarkId: response.items[0]._id,
-      });
-    } else {
-      await setPageAction(tabId, { state: PageState.AddBookmark, url });
-    }
+    pageStateInfo = await request();
   } catch (error) {
-    console.error('Error while searching for Raindrop bookmark', error);
-    await setPageAction(tabId, { state: PageState.Error });
+    console.error('Error while communicating with Raindrop', error);
+    pageStateInfo = { state: PageState.Error };
   }
+
+  await setPageAction(tabId, pageStateInfo);
 }
 
 export async function setPageAction(

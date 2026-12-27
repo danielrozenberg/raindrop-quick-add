@@ -146,3 +146,19 @@ test('shows an error when removing fails', async () => {
 
   await assertPageState(failed);
 });
+
+for (const { action, run } of [
+  { action: 'checking', run: () => checkIfBookmarked(TAB_ID, URL) },
+  { action: 'adding', run: () => addBookmark(TAB_ID, URL, TITLE) },
+  { action: 'removing', run: () => removeBookmark(TAB_ID, URL, 123) },
+]) {
+  test(`shows an error when ${action} while offline`, async () => {
+    fetchMock.mock.mockImplementationOnce(() =>
+      Promise.reject(new TypeError('offline')),
+    );
+
+    await run();
+
+    await assertPageState(failed);
+  });
+}
