@@ -32,17 +32,27 @@ export function createCollectionSelects() {
     const { collectionIdForBookmarks, collectionIdForRemoval } =
       await getSettings();
     const { items } = await apiGetCollections();
-    for (const select of [bookmarksSelect, removalSelect]) {
+    let hasMissingCollection = false;
+    for (const [select, collectionId] of [
+      [bookmarksSelect, collectionIdForBookmarks],
+      [removalSelect, collectionIdForRemoval],
+    ] as const) {
       select.replaceChildren(
         select.options[0],
         ...flattenCollections(items).map(({ _id, title }) => (
           <option value={_id.toFixed(0)}>{title}</option>
         )),
       );
+      select.value = String(collectionId);
+      if (select.selectedIndex === -1) {
+        select.selectedIndex = 0;
+        hasMissingCollection = true;
+      }
       select.disabled = false;
     }
-    bookmarksSelect.value = collectionIdForBookmarks.toFixed(0);
-    removalSelect.value = collectionIdForRemoval.toFixed(0);
+    if (hasMissingCollection) {
+      await save();
+    }
   }
 
   return { bookmarksSelect, removalSelect, update };
