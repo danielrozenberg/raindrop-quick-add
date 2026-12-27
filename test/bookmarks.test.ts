@@ -44,7 +44,7 @@ for (const method of ['log', 'warn', 'error'] as const) {
   mock.method(console, method, () => undefined);
 }
 
-const canAdd = { state: PageState.AddBookmark, url: URL, title: TITLE };
+const canAdd = { state: PageState.AddBookmark, url: URL };
 const canRemove = {
   state: PageState.RemoveBookmark,
   url: URL,
@@ -83,7 +83,7 @@ for (const { name, response, expected } of [
   test(name, async () => {
     respondOnce(response);
 
-    await checkIfBookmarked(TAB_ID, URL, TITLE);
+    await checkIfBookmarked(TAB_ID, URL);
 
     await assertPageState(expected);
   });
@@ -92,7 +92,7 @@ for (const { name, response, expected } of [
 test('asks to log in without searching when signed out', async () => {
   await sync.clear();
 
-  await checkIfBookmarked(TAB_ID, URL, TITLE);
+  await checkIfBookmarked(TAB_ID, URL);
 
   await assertPageState({ state: PageState.NotAuthorized });
   assert.equal(fetchMock.mock.callCount(), 0);
@@ -129,7 +129,7 @@ for (const { name, collectionIdForRemoval, method } of [
   test(name, async () => {
     await sync.set({ collectionIdForRemoval });
 
-    await removeBookmark(TAB_ID, URL, 123, TITLE);
+    await removeBookmark(TAB_ID, URL, 123);
 
     assert.deepEqual(
       fetchMock.mock.calls.map((call) => call.arguments[1]?.method),
@@ -142,7 +142,7 @@ for (const { name, collectionIdForRemoval, method } of [
 test('shows an error when removing fails', async () => {
   respondOnce({ result: false });
 
-  await removeBookmark(TAB_ID, URL, 123, TITLE);
+  await removeBookmark(TAB_ID, URL, 123);
 
   await assertPageState(failed);
 });

@@ -30,7 +30,6 @@ export async function setPageActionNotAuthorized(tabId: number): Promise<void> {
 export async function checkIfBookmarked(
   tabId: number,
   url: string,
-  title: string | undefined,
 ): Promise<void> {
   if (!(await isAuthenticated())) {
     console.warn(
@@ -53,7 +52,7 @@ export async function checkIfBookmarked(
         bookmarkId: response.items[0]._id,
       });
     } else {
-      await setPageAction(tabId, { state: PageState.AddBookmark, url, title });
+      await setPageAction(tabId, { state: PageState.AddBookmark, url });
     }
   } catch (error) {
     console.error('Error while searching for Raindrop bookmark', error);

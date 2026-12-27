@@ -147,7 +147,6 @@ browser.action.onUserSettingsChanged.addListener(async ({ isOnToolbar }) => {
           tab.id,
           pageStateInfo.url,
           pageStateInfo.bookmarkId,
-          tab.title,
         );
         break;
 
@@ -171,18 +170,18 @@ browser.menus.onClicked.addListener(async ({ menuItemId }) => {
 });
 
 browser.tabs.onUpdated.addListener(
-  async (tabId, { url, title }) => {
+  async (tabId, { url }) => {
     if (!url?.match(/^https?:\/\//)) {
       return;
     }
 
-    await checkIfBookmarked(tabId, url, title);
+    await checkIfBookmarked(tabId, url);
   },
   { properties: ['url'] },
 );
 
 browser.tabs.onActivated.addListener(async ({ tabId }) => {
-  const { url, title } = await browser.tabs.get(tabId);
+  const { url } = await browser.tabs.get(tabId);
   if (!url?.match(/^https?:\/\//)) {
     return;
   }
@@ -191,7 +190,7 @@ browser.tabs.onActivated.addListener(async ({ tabId }) => {
   if (pageState) {
     await setPageAction(tabId, pageState);
   } else {
-    await checkIfBookmarked(tabId, url, title);
+    await checkIfBookmarked(tabId, url);
   }
 });
 

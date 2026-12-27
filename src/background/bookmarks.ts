@@ -33,7 +33,6 @@ export async function removeBookmark(
   tabId: number,
   url: string,
   bookmarkId: number,
-  title: string | undefined,
 ): Promise<void> {
   console.log('Removing bookmark with ID', bookmarkId, 'for tab', tabId);
 
@@ -52,5 +51,5 @@ export async function removeBookmark(
   }
 
   console.log(`Bookmark removed with ID: ${bookmarkId.toFixed(0)}`);
-  return setPageAction(tabId, { state: PageState.AddBookmark, url, title });
+  return setPageAction(tabId, { state: PageState.AddBookmark, url });
 }

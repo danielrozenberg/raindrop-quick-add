@@ -22,7 +22,6 @@ interface BasicPageStateInfo extends AbstractPageStateInfo {
 interface UrlPageStateInfo extends AbstractPageStateInfo {
   state: PageState.AddBookmark;
   url: string;
-  title: string | undefined;
 }
 
 interface BookmarkPageStateInfo extends AbstractPageStateInfo {
