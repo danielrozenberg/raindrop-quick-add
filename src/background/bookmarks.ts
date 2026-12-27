@@ -10,7 +10,7 @@ export async function addBookmark(
 ): Promise<void> {
   console.log('Adding bookmark for URL', url, 'for tab', tabId);
 
-  await setPageActionFromRequest(tabId, async () => {
+  await setPageActionFromRequest(tabId, url, async () => {
     const { collectionIdForBookmarks } = await getSettings();
     const response = await apiAddBookmark(url, title, collectionIdForBookmarks);
     if (!response.result) {
@@ -30,7 +30,7 @@ export async function removeBookmark(
 ): Promise<void> {
   console.log('Removing bookmark with ID', bookmarkId, 'for tab', tabId);
 
-  await setPageActionFromRequest(tabId, async () => {
+  await setPageActionFromRequest(tabId, url, async () => {
     const { collectionIdForRemoval } = await getSettings();
     const response = collectionIdForRemoval
       ? await apiUpdateBookmark(bookmarkId, collectionIdForRemoval)

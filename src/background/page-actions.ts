@@ -38,7 +38,7 @@ export async function checkIfBookmarked(
     return setPageActionNotAuthorized(tabId);
   }
 
-  await setPageActionFromRequest(tabId, async () => {
+  await setPageActionFromRequest(tabId, url, async () => {
     const { collectionIdForBookmarks } = await getSettings();
     const { items } = await apiSearch(collectionIdForBookmarks, url);
     // The search also finds bookmarks that only resemble the URL.
@@ -50,10 +50,12 @@ export async function checkIfBookmarked(
 }
 
 /**
- * Shows the pending state during the request and its resulting state afterwards.
+ * Shows the pending state during the request and its resulting state afterwards,
+ * unless the tab has moved on to another URL by then.
  */
 export async function setPageActionFromRequest(
   tabId: number,
+  url: string,
   request: () => Promise<PageStateInfo>,
 ): Promise<void> {
   await setPageAction(tabId, { state: PageState.Pending });
@@ -66,7 +68,10 @@ export async function setPageActionFromRequest(
     pageStateInfo = { state: PageState.Error };
   }
 
-  await setPageAction(tabId, pageStateInfo);
+  const tab = await browser.tabs.get(tabId);
+  if (tab.url === url) {
+    await setPageAction(tabId, pageStateInfo);
+  }
 }
 
 export async function setPageAction(

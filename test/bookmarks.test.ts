@@ -14,6 +14,7 @@ const URL = 'https://example.com/';
 const TITLE = 'Example';
 
 const { sync, session } = fakeBrowser.storage;
+const getTab = mock.fn(() => Promise.resolve({ url: URL }));
 const button = {
   enable: () => Promise.resolve(),
   disable: () => Promise.resolve(),
@@ -29,6 +30,7 @@ Object.assign(globalThis, {
     pageAction: button,
     i18n: { getMessage: (name: string) => name },
     storage: { sync, session },
+    tabs: { get: getTab },
   },
 });
 
@@ -176,5 +178,15 @@ for (const { action, run } of [
     await run();
 
     await assertPageState(failed);
+  });
+
+  test(`ignores the result of ${action} after the tab moved on`, async () => {
+    getTab.mock.mockImplementationOnce(() =>
+      Promise.resolve({ url: `${URL}next` }),
+    );
+
+    await run();
+
+    await assertPageState({ state: PageState.Pending });
   });
 }
