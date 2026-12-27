@@ -6,6 +6,7 @@ import type { AccessToken } from '../common/storage';
 
 declare const browser: Browser;
 
+const REFRESH_RETRY_MINUTES = 60;
 const REAUTHENTICATION_BUFFER = 24 * 60 * 60 * 1000; // 24 hours
 export const REFRESH_ACCESS_TOKEN_ALARM = 'refreshAccessToken';
 
@@ -24,6 +25,7 @@ export async function requestNewAccessToken(code: string): Promise<void> {
     });
   }
 }
+
 export async function requestRefreshAccessToken(
   refreshToken: string,
 ): Promise<void> {
@@ -35,6 +37,9 @@ export async function requestRefreshAccessToken(
   });
   if (!success) {
     console.warn('Failed to refresh access token');
+    await browser.alarms.create(REFRESH_ACCESS_TOKEN_ALARM, {
+      delayInMinutes: REFRESH_RETRY_MINUTES,
+    });
   }
 }
 
@@ -53,7 +58,6 @@ async function fetchAndStoreAccessToken(
     return true;
   } catch (error) {
     console.error('Error fetching access token:', error);
-    await browser.storage.sync.remove('accessToken');
     return false;
   }
 }

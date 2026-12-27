@@ -14,8 +14,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 0, 1);
 
 const { sync } = fakeBrowser.storage;
-const createAlarm = mock.fn((name: string, info: { when: number }) =>
-  Promise.resolve([name, info]),
+const createAlarm = mock.fn(
+  (name: string, info: { when?: number; delayInMinutes?: number }) =>
+    Promise.resolve([name, info]),
 );
 const createTab = mock.fn((tab: { active: boolean; url: string }) =>
   Promise.resolve(tab),
@@ -76,23 +77,27 @@ for (const [name, request] of [
   });
 }
 
-test('signs out and shows an error page when signing in fails', async () => {
+test('keeps the old token and shows an error page when signing in fails', async () => {
   failOnce();
 
   await requestNewAccessToken('code');
 
-  assert.deepEqual(await sync.get(null), {});
+  assert.deepEqual(await sync.get(null), { accessToken: { token: 'old' } });
   assert.deepEqual(
     createTab.mock.calls.map((call) => call.arguments),
     [[{ active: true, url: 'moz-extension://id/authentication-error.html' }]],
   );
 });
 
-test('signs out without an error page when refreshing fails', async () => {
+test('keeps the old token and tries again later when refreshing fails', async () => {
   failOnce();
 
   await requestRefreshAccessToken('refresh');
 
-  assert.deepEqual(await sync.get(null), {});
+  assert.deepEqual(await sync.get(null), { accessToken: { token: 'old' } });
+  assert.deepEqual(
+    createAlarm.mock.calls.map((call) => call.arguments),
+    [['refreshAccessToken', { delayInMinutes: 60 }]],
+  );
   assert.equal(createTab.mock.callCount(), 0);
 });
