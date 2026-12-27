@@ -1,0 +1,143 @@
+/// <reference types="node" />
+
+import assert from 'node:assert/strict';
+import { beforeEach, mock, test } from 'node:test';
+
+import { fakeBrowser } from '@webext-core/fake-browser';
+
+import { AUTHORIZATION_URL } from '../src/common/constants';
+import { PageState } from '../src/common/page-state';
+
+const TAB_ID = 7;
+const URL = 'https://example.com/';
+const API_URL = 'https://api.raindrop.io/rest/v1';
+const TAB = { id: TAB_ID, url: URL, title: 'Example' };
+
+const { sync, session } = fakeBrowser.storage;
+
+type Listener = (...args: unknown[]) => Promise<unknown>;
+const listeners = new Map<string, Listener>();
+const event = (name: string) => ({
+  addListener: (listener: Listener) => listeners.set(name, listener),
+});
+const emit = (name: string, ...args: unknown[]) =>
+  listeners.get(name)?.(...args);
+
+const createTab = mock.fn((tab: { active: boolean; url: string }) =>
+  Promise.resolve(tab),
+);
+const removeTab = mock.fn((id: number) => Promise.resolve(id));
+const setTitle = mock.fn((details: { title: string; tabId: number }) =>
+  Promise.resolve(details),
+);
+const createButton = (name: string) => ({
+  onClicked: event(`${name}.onClicked`),
+  onUserSettingsChanged: event(`${name}.onUserSettingsChanged`),
+  enable: () => Promise.resolve(),
+  disable: () => Promise.resolve(),
+  show: () => Promise.resolve(),
+  hide: () => Promise.resolve(),
+  setIcon: () => Promise.resolve(),
+  setTitle,
+  getUserSettings: () => Promise.resolve({ isOnToolbar: true }),
+});
+Object.assign(globalThis, {
+  browser: {
+    action: createButton('action'),
+    pageAction: createButton('pageAction'),
+    alarms: {
+      create: () => Promise.resolve(),
+      onAlarm: event('alarms.onAlarm'),
+    },
+    i18n: { getMessage: (name: string) => name },
+    menus: { create: () => 0, onClicked: event('menus.onClicked') },
+    runtime: {
+      onInstalled: event('runtime.onInstalled'),
+      onMessage: event('runtime.onMessage'),
+      onStartup: event('runtime.onStartup'),
+    },
+    storage: { sync, session },
+    tabs: {
+      create: createTab,
+      get: () => Promise.resolve(TAB),
+      query: () => Promise.resolve([TAB]),
+      remove: removeTab,
+      onActivated: event('tabs.onActivated'),
+      onRemoved: event('tabs.onRemoved'),
+      onUpdated: event('tabs.onUpdated'),
+    },
+  },
+});
+
+const respond: typeof fetch = () =>
+  Promise.resolve(
+    Response.json({
+      result: true,
+      item: { _id: 123 },
+      items: [],
+      access_token: 'new',
+      refresh_token: 'new refresh',
+      expires_in: 1209599,
+    }),
+  );
+const fetchMock = mock.method(globalThis, 'fetch', respond);
+const getRequests = () =>
+  fetchMock.mock.calls.map(
+    ({ arguments: [url, init] }) => `${init?.method ?? ''} ${url as string}`,
+  );
+for (const method of ['debug', 'log', 'warn', 'error'] as const) {
+  mock.method(console, method, () => undefined);
+}
+
+// Adds its listeners as soon as it loads, so `browser` has to exist first.
+await import('../src/background');
+
+beforeEach(async () => {
+  await sync.clear();
+  await sync.set({ accessToken: { token: 'secret' } });
+  await session.clear();
+  for (const { mock: calls } of [fetchMock, createTab, removeTab, setTitle]) {
+    calls.resetCalls();
+  }
+});
+
+for (const { name, stored, requests, openedTabs } of [
+  {
+    name: 'adds the page',
+    stored: { [TAB_ID]: { state: PageState.AddBookmark, url: URL } },
+    requests: [`POST ${API_URL}/raindrop`],
+    openedTabs: [],
+  },
+  {
+    name: 'removes the bookmark',
+    stored: {
+      [TAB_ID]: { state: PageState.RemoveBookmark, url: URL, bookmarkId: 123 },
+    },
+    requests: [`DELETE ${API_URL}/raindrop/123`],
+    openedTabs: [],
+  },
+  {
+    name: 'opens the login page when not authorized',
+    stored: { [TAB_ID]: { state: PageState.NotAuthorized } },
+    requests: [],
+    openedTabs: [AUTHORIZATION_URL],
+  },
+  {
+    name: 'does nothing while pending',
+    stored: { [TAB_ID]: { state: PageState.Pending } },
+    requests: [],
+    openedTabs: [],
+  },
+]) {
+  test(`a click ${name}`, async () => {
+    await session.set<object>(stored);
+
+    await emit('action.onClicked', TAB);
+
+    assert.deepEqual(getRequests(), requests);
+    assert.deepEqual(
+      createTab.mock.calls.map((call) => call.arguments[0].url),
+      openedTabs,
+    );
+  });
+}
