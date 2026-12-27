@@ -6,7 +6,9 @@ const SEARCH_URL_TEMPLATE =
 const BOOKMARK_URL = 'https://api.raindrop.io/rest/v1/raindrop';
 const MUTATE_BOOKMARK_URL_TEMPLATE =
   'https://api.raindrop.io/rest/v1/raindrop/{bookmarkId}';
-const COLLECTIONS_URL = 'https://api.raindrop.io/rest/v1/collections';
+const ROOT_COLLECTIONS_URL = 'https://api.raindrop.io/rest/v1/collections';
+const NESTED_COLLECTIONS_URL =
+  'https://api.raindrop.io/rest/v1/collections/childrens';
 
 /** Thrown when Raindrop does not accept the access token. */
 export class UnauthorizedError extends Error {}
@@ -70,11 +72,17 @@ interface UpdateBookmarkResponse {
   result: boolean;
 }
 
+/** A collection of bookmarks. Only nested collections have a parent. */
+export interface Collection {
+  _id: number;
+  title: string;
+  parent?: {
+    $id: number;
+  };
+}
+
 interface CollectionsResponse {
-  items: {
-    _id: number;
-    title: string;
-  }[];
+  items: Collection[];
   result: boolean;
 }
 
@@ -162,7 +170,16 @@ export async function apiUpdateBookmark(
 }
 
 export async function apiGetCollections(): Promise<CollectionsResponse> {
-  return authenticatedRequestImpl('GET', COLLECTIONS_URL, undefined);
+  const [root, nested] = await Promise.all(
+    [ROOT_COLLECTIONS_URL, NESTED_COLLECTIONS_URL].map((url) =>
+      authenticatedRequestImpl<CollectionsResponse>('GET', url, undefined),
+    ),
+  );
+  // The nested collections can include the root collections again.
+  const items = new Map(
+    [...root.items, ...nested.items].map((item) => [item._id, item]),
+  );
+  return { ...root, items: [...items.values()] };
 }
 
 export async function authenticatedRequestImpl<R extends Response>(

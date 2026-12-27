@@ -3,6 +3,7 @@ import { h } from 'jsx-dom/min';
 import { apiGetCollections } from '../background/api';
 import { _ } from '../common/browser';
 import { getSettings, updateSettings } from '../common/settings';
+import { flattenCollections } from './collections';
 
 /**
  * Creates the dropdowns that show and change the collections that bookmarks are
@@ -34,7 +35,7 @@ export function createCollectionSelects() {
     for (const select of [bookmarksSelect, removalSelect]) {
       select.replaceChildren(
         select.options[0],
-        ...items.map(({ _id, title }) => (
+        ...flattenCollections(items).map(({ _id, title }) => (
           <option value={_id.toFixed(0)}>{title}</option>
         )),
       );

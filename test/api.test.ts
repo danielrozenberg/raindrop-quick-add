@@ -65,13 +65,6 @@ for (const { name, call, method, url, body } of [
     url: `${API_URL}/raindrop/123`,
     body: undefined,
   },
-  {
-    name: 'lists the collections',
-    call: () => apiGetCollections(),
-    method: 'GET',
-    url: `${API_URL}/collections`,
-    body: undefined,
-  },
 ]) {
   test(name, async () => {
     await call();
@@ -94,6 +87,29 @@ for (const { name, call, method, url, body } of [
     );
   });
 }
+
+test('lists the root and nested collections once', async () => {
+  const root = { _id: 1, title: 'Root' };
+  const nested = { _id: 2, title: 'Nested' };
+  fetchMock.mock.mockImplementationOnce(
+    () => Promise.resolve(Response.json({ result: true, items: [root] })),
+    0,
+  );
+  fetchMock.mock.mockImplementationOnce(
+    () =>
+      Promise.resolve(Response.json({ result: true, items: [root, nested] })),
+    1,
+  );
+
+  assert.deepEqual(await apiGetCollections(), {
+    result: true,
+    items: [root, nested],
+  });
+  assert.deepEqual(
+    fetchMock.mock.calls.map((fetchCall): unknown => fetchCall.arguments.at(0)),
+    [`${API_URL}/collections`, `${API_URL}/collections/childrens`],
+  );
+});
 
 test('requests an access token without sending the old one', async () => {
   const request = {
