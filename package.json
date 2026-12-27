@@ -25,6 +25,7 @@
     "@types/node": "26.6.12",
     "@types/selenium-webdriver": "4.35.7",
     "@types/webextension-polyfill": "0.12.6",
+    "@webext-core/fake-browser": "2.0.2",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",

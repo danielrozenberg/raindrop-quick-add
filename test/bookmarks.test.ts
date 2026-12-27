@@ -1,0 +1,148 @@
+/// <reference types="node" />
+
+import assert from 'node:assert/strict';
+import { beforeEach, mock, test } from 'node:test';
+
+import { fakeBrowser } from '@webext-core/fake-browser';
+
+import { addBookmark, removeBookmark } from '../src/background/bookmarks';
+import { checkIfBookmarked } from '../src/background/page-actions';
+import { PageState } from '../src/common/page-state';
+
+const TAB_ID = 7;
+const URL = 'https://example.com/';
+const TITLE = 'Example';
+
+const { sync, session } = fakeBrowser.storage;
+const button = {
+  enable: () => Promise.resolve(),
+  disable: () => Promise.resolve(),
+  show: () => Promise.resolve(),
+  hide: () => Promise.resolve(),
+  setIcon: () => Promise.resolve(),
+  setTitle: () => Promise.resolve(),
+  getUserSettings: () => Promise.resolve({ isOnToolbar: false }),
+};
+Object.assign(globalThis, {
+  browser: {
+    action: button,
+    pageAction: button,
+    i18n: { getMessage: (name: string) => name },
+    storage: { sync, session },
+  },
+});
+
+const respond: typeof fetch = () =>
+  Promise.resolve(Response.json({ result: true }));
+const fetchMock = mock.method(globalThis, 'fetch', respond);
+const respondOnce = (body: object) => {
+  fetchMock.mock.mockImplementationOnce(() =>
+    Promise.resolve(Response.json(body)),
+  );
+};
+for (const method of ['log', 'warn', 'error'] as const) {
+  mock.method(console, method, () => undefined);
+}
+
+const canAdd = { state: PageState.AddBookmark, url: URL, title: TITLE };
+const canRemove = {
+  state: PageState.RemoveBookmark,
+  url: URL,
+  bookmarkId: 123,
+};
+const failed = { state: PageState.Error };
+
+async function assertPageState(expected: object) {
+  assert.deepEqual(await session.get(null), { [TAB_ID]: expected });
+}
+
+beforeEach(async () => {
+  await sync.clear();
+  await sync.set({ accessToken: { token: 'secret' } });
+  await session.clear();
+  fetchMock.mock.resetCalls();
+});
+
+for (const { name, response, expected } of [
+  {
+    name: 'offers to remove a page that is bookmarked',
+    response: { count: 1, items: [{ _id: 123 }] },
+    expected: canRemove,
+  },
+  {
+    name: 'offers to add a page that is not bookmarked',
+    response: { count: 0, items: [] },
+    expected: canAdd,
+  },
+  {
+    name: 'shows an error when the search fails',
+    response: { errorMessage: 'Oops', status: 500 },
+    expected: failed,
+  },
+]) {
+  test(name, async () => {
+    respondOnce(response);
+
+    await checkIfBookmarked(TAB_ID, URL, TITLE);
+
+    await assertPageState(expected);
+  });
+}
+
+test('asks to log in without searching when signed out', async () => {
+  await sync.clear();
+
+  await checkIfBookmarked(TAB_ID, URL, TITLE);
+
+  await assertPageState({ state: PageState.NotAuthorized });
+  assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+test('offers to remove a bookmark after adding it', async () => {
+  respondOnce({ result: true, item: { _id: 123 } });
+
+  await addBookmark(TAB_ID, URL, TITLE);
+
+  await assertPageState(canRemove);
+});
+
+test('shows an error when adding fails', async () => {
+  respondOnce({ result: false });
+
+  await addBookmark(TAB_ID, URL, TITLE);
+
+  await assertPageState(failed);
+});
+
+for (const { name, collectionIdForRemoval, method } of [
+  {
+    name: 'deletes removed bookmarks by default',
+    collectionIdForRemoval: 0,
+    method: 'DELETE',
+  },
+  {
+    name: 'moves removed bookmarks to the chosen collection',
+    collectionIdForRemoval: 5,
+    method: 'PUT',
+  },
+]) {
+  test(name, async () => {
+    await sync.set({ collectionIdForRemoval });
+
+    await removeBookmark(TAB_ID, URL, 123, TITLE);
+
+    assert.deepEqual(
+      fetchMock.mock.calls.map((call) => call.arguments[1]?.method),
+      [method],
+    );
+    await assertPageState(canAdd);
+  });
+}
+
+test('shows an error when removing fails', async () => {
+  respondOnce({ result: false });
+
+  await removeBookmark(TAB_ID, URL, 123, TITLE);
+
+  await assertPageState(failed);
+});
