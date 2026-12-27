@@ -19,6 +19,13 @@ import type { Browser, Runtime } from 'webextension-polyfill';
 
 declare const browser: Browser;
 
+function isBookmarkable(url: string): boolean {
+  const { protocol, hostname } = new URL(url);
+  return (
+    ['http:', 'https:'].includes(protocol) && hostname !== 'app.raindrop.io'
+  );
+}
+
 browser.runtime.onInstalled.addListener(async () => {
   console.debug('Extension installed or updated');
   // Ensure the extension has the necessary permissions and is authenticated
@@ -171,18 +178,22 @@ browser.menus.onClicked.addListener(async ({ menuItemId }) => {
 
 browser.tabs.onUpdated.addListener(
   async (tabId, { url }) => {
-    if (!url?.match(/^https?:\/\//)) {
+    if (!url) {
       return;
     }
 
-    await checkIfBookmarked(tabId, url);
+    if (isBookmarkable(url)) {
+      await checkIfBookmarked(tabId, url);
+    } else {
+      await clearPageState(tabId);
+    }
   },
   { properties: ['url'] },
 );
 
 browser.tabs.onActivated.addListener(async ({ tabId }) => {
   const { url } = await browser.tabs.get(tabId);
-  if (!url?.match(/^https?:\/\//)) {
+  if (!url || !isBookmarkable(url)) {
     return;
   }
 

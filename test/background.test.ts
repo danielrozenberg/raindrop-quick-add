@@ -11,6 +11,7 @@ import { PageState } from '../src/common/page-state';
 const TAB_ID = 7;
 const URL = 'https://example.com/';
 const API_URL = 'https://api.raindrop.io/rest/v1';
+const SEARCH = `GET ${API_URL}/raindrops/-1?search=https%3A%2F%2Fexample.com%2F`;
 const TAB = { id: TAB_ID, url: URL, title: 'Example' };
 
 const { sync, session } = fakeBrowser.storage;
@@ -141,3 +142,23 @@ for (const { name, stored, requests, openedTabs } of [
     );
   });
 }
+
+for (const { url, requests } of [
+  { url: URL, requests: [SEARCH] },
+  { url: 'https://app.raindrop.io/my/0', requests: [] },
+  { url: 'about:blank', requests: [] },
+]) {
+  test(`opening ${url} makes ${String(requests.length)} requests`, async () => {
+    await emit('tabs.onUpdated', TAB_ID, { url });
+
+    assert.deepEqual(getRequests(), requests);
+  });
+}
+
+test('forgets the state of a tab that opens Raindrop', async () => {
+  await session.set({ [TAB_ID]: { state: PageState.AddBookmark, url: URL } });
+
+  await emit('tabs.onUpdated', TAB_ID, { url: 'https://app.raindrop.io/' });
+
+  assert.deepEqual(await session.get(null), {});
+});
