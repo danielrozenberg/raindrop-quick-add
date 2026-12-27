@@ -2,12 +2,13 @@ import { defineConfig, globalIgnores } from '@eslint/config-helpers';
 import js from '@eslint/js';
 import json from '@eslint/json';
 import prettierRecommended from 'eslint-plugin-prettier/recommended';
+import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   globalIgnores(['dist/']),
   {
-    files: ['**/*.ts', 'eslint.config.mjs'],
+    files: ['**/*.ts', '**/*.tsx', 'eslint.config.mjs'],
     extends: [
       js.configs.recommended,
       prettierRecommended,
@@ -15,6 +16,9 @@ export default defineConfig(
       ...tseslint.configs.stylisticTypeChecked,
     ],
     languageOptions: {
+      globals: {
+        ...globals.webextensions,
+      },
       parserOptions: {
         projectService: {
           allowDefaultProject: ['eslint.config.mjs'],
@@ -27,6 +31,11 @@ export default defineConfig(
         { checksVoidReturn: false },
       ],
     },
+  },
+  {
+    // node:test's test() returns a promise that the runner awaits itself.
+    files: ['**/*.test.ts'],
+    rules: { '@typescript-eslint/no-floating-promises': 'off' },
   },
   {
     files: ['**/*.json'],

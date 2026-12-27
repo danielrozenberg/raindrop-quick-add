@@ -32,6 +32,4 @@ interface BookmarkPageStateInfo extends AbstractPageStateInfo {
 }
 
 type PageStateInfo =
-  | BasicPageStateInfo
-  | UrlPageStateInfo
-  | BookmarkPageStateInfo;
+  BasicPageStateInfo | UrlPageStateInfo | BookmarkPageStateInfo;
