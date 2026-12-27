@@ -1,7 +1,7 @@
-import { defineConfig, globalIgnores } from '@eslint/config-helpers';
 import js from '@eslint/js';
 import json from '@eslint/json';
 import prettierRecommended from 'eslint-plugin-prettier/recommended';
+import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
