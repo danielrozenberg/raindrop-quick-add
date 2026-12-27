@@ -15,7 +15,7 @@ import { AUTHORIZATION_URL } from './common/constants';
 import { ALL_HOST_PERMISSION } from './common/host-permission';
 import { PageState, clearPageState, getPageState } from './common/page-state';
 
-import type { Browser, Runtime } from 'webextension-polyfill';
+import type { Browser, Runtime, Tabs } from 'webextension-polyfill';
 
 declare const browser: Browser;
 
@@ -24,6 +24,19 @@ function isBookmarkable(url: string): boolean {
   return (
     ['http:', 'https:'].includes(protocol) && hostname !== 'app.raindrop.io'
   );
+}
+
+async function updateTab({ id, url }: Tabs.Tab): Promise<void> {
+  if (!id || !url || !isBookmarkable(url)) {
+    return;
+  }
+
+  const pageState = await getPageState(id);
+  if (pageState) {
+    await setPageAction(id, pageState);
+  } else {
+    await checkIfBookmarked(id, url);
+  }
 }
 
 browser.runtime.onInstalled.addListener(async () => {
@@ -108,18 +121,8 @@ browser.action.onUserSettingsChanged.addListener(async ({ isOnToolbar }) => {
     'toolbar',
   );
 
-  for (const tab of await browser.tabs.query({
-    active: true,
-    url: ['http://*/*', 'https://*/*'],
-  })) {
-    if (!tab.id) {
-      continue;
-    }
-    if (isOnToolbar) {
-      await browser.pageAction.hide(tab.id);
-    } else {
-      await browser.pageAction.show(tab.id);
-    }
+  for (const tab of await browser.tabs.query({ active: true })) {
+    await updateTab(tab);
   }
 });
 
@@ -192,17 +195,7 @@ browser.tabs.onUpdated.addListener(
 );
 
 browser.tabs.onActivated.addListener(async ({ tabId }) => {
-  const { url } = await browser.tabs.get(tabId);
-  if (!url || !isBookmarkable(url)) {
-    return;
-  }
-
-  const pageState = await getPageState(tabId);
-  if (pageState) {
-    await setPageAction(tabId, pageState);
-  } else {
-    await checkIfBookmarked(tabId, url);
-  }
+  await updateTab(await browser.tabs.get(tabId));
 });
 
 browser.tabs.onRemoved.addListener(async (tabId) => {

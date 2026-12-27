@@ -162,3 +162,16 @@ test('forgets the state of a tab that opens Raindrop', async () => {
 
   assert.deepEqual(await session.get(null), {});
 });
+
+test('labels the button after it moves to the toolbar', async () => {
+  await session.set({
+    [TAB_ID]: { state: PageState.RemoveBookmark, url: URL, bookmarkId: 123 },
+  });
+
+  await emit('action.onUserSettingsChanged', { isOnToolbar: true });
+
+  assert.deepEqual(
+    setTitle.mock.calls.map((call) => call.arguments),
+    [[{ title: 'pageActionRemoveBookmark', tabId: TAB_ID }]],
+  );
+});
