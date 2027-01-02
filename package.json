@@ -28,14 +28,14 @@
     "@webext-core/fake-browser": "2.0.2",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
-    "eslint-config-prettier": "10.2.0",
+    "eslint-config-prettier": "10.3.0",
     "eslint-plugin-prettier": "5.5.7",
     "globals": "17.15.1",
     "jsx-dom": "8.1.6",
     "prettier": "3.10.3",
     "selenium-webdriver": "4.55.0",
-    "tsx": "4.23.16",
+    "tsx": "4.23.18",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.77.0"
+    "typescript-eslint": "8.79.0"
   }
 }
